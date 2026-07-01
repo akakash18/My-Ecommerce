@@ -1,0 +1,22 @@
+import { Button } from "@/components/ui/button";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { useNavigate } from "react-router-dom";
+
+function PaymentSuccessPage() {
+  const navigate = useNavigate();
+
+  return (
+    <Card className="m-4 p-6 text-center sm:m-8 sm:p-10">
+      <CardHeader className="p-0">
+        <CardTitle className="text-2xl sm:text-4xl">
+          UPI payment successful!
+        </CardTitle>
+      </CardHeader>
+      <Button className="mt-5" onClick={() => navigate("/shop/orders")}>
+        View Orders
+      </Button>
+    </Card>
+  );
+}
+
+export default PaymentSuccessPage;
