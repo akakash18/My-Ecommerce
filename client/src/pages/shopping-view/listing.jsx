@@ -20,6 +20,7 @@ import { ArrowUpDownIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import PaginationControls from "@/components/common/pagination";
 
 function createSearchParamsHelper(filterParams) {
   const queryParams = [];
@@ -42,11 +43,13 @@ function ShoppingListing() {
   const { productList, productDetails } = useSelector(
     (state) => state.shopProducts
   );
+  const { pagination } = useSelector((state) => state.shopProducts);
   const { cartItems } = useSelector((state) => state.shopCart);
   const { isAuthenticated, user } = useSelector((state) => state.auth);
   const navigate = useNavigate();
   const [filters, setFilters] = useState({});
   const [sort, setSort] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
   const [searchParams, setSearchParams] = useSearchParams();
   const [openDetailsDialog, setOpenDetailsDialog] = useState(false);
   const { toast } = useToast();
@@ -54,6 +57,7 @@ function ShoppingListing() {
   const categorySearchParam = searchParams.get("category");
 
   function handleSort(value) {
+    setCurrentPage(1);
     setSort(value);
   }
 
@@ -76,6 +80,7 @@ function ShoppingListing() {
     }
 
     setFilters(cpyFilters);
+    setCurrentPage(1);
     sessionStorage.setItem("filters", JSON.stringify(cpyFilters));
   }
 
@@ -127,6 +132,7 @@ function ShoppingListing() {
   }
 
   useEffect(() => {
+    setCurrentPage(1);
     setSort("price-lowtohigh");
     setFilters(JSON.parse(sessionStorage.getItem("filters")) || {});
   }, [categorySearchParam]);
@@ -141,9 +147,14 @@ function ShoppingListing() {
   useEffect(() => {
     if (filters !== null && sort !== null)
       dispatch(
-        fetchAllFilteredProducts({ filterParams: filters, sortParams: sort })
+        fetchAllFilteredProducts({
+          filterParams: filters,
+          sortParams: sort,
+          page: currentPage,
+          limit: 12,
+        })
       );
-  }, [dispatch, sort, filters]);
+  }, [dispatch, sort, filters, currentPage]);
 
   useEffect(() => {
     if (productDetails !== null) setOpenDetailsDialog(true);
@@ -159,7 +170,7 @@ function ShoppingListing() {
           <h2 className="text-lg font-extrabold">All Products</h2>
           <div className="flex items-center gap-3">
             <span className="text-muted-foreground">
-              {productList?.length} Products
+              {pagination?.totalProducts || 0} Products
             </span>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -198,6 +209,11 @@ function ShoppingListing() {
               ))
             : null}
         </div>
+        <PaginationControls
+          page={pagination?.page}
+          totalPages={pagination?.totalPages}
+          onPageChange={setCurrentPage}
+        />
       </div>
       <ProductDetailsDialog
         open={openDetailsDialog}

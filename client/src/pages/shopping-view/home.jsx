@@ -30,6 +30,7 @@ import { addToCart, fetchCartItems } from "@/store/shop/cart-slice";
 import { useToast } from "@/components/ui/use-toast";
 import ProductDetailsDialog from "@/components/shopping-view/product-details";
 import { getFeatureImages } from "@/store/common-slice";
+import PaginationControls from "@/components/common/pagination";
 
 const categoriesWithIcon = [
   { id: "men", label: "Men", icon: ShirtIcon },
@@ -52,9 +53,11 @@ function ShoppingHome() {
   const { productList, productDetails } = useSelector(
     (state) => state.shopProducts
   );
+  const { pagination } = useSelector((state) => state.shopProducts);
   const { featureImageList } = useSelector((state) => state.commonFeature);
 
   const [openDetailsDialog, setOpenDetailsDialog] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const { isAuthenticated, user } = useSelector((state) => state.auth);
 
@@ -115,9 +118,11 @@ function ShoppingHome() {
       fetchAllFilteredProducts({
         filterParams: {},
         sortParams: "price-lowtohigh",
+        page: currentPage,
+        limit: 12,
       })
     );
-  }, [dispatch]);
+  }, [dispatch, currentPage]);
 
   console.log(productList, "productList");
 
@@ -224,6 +229,11 @@ function ShoppingHome() {
                 ))
               : null}
           </div>
+          <PaginationControls
+            page={pagination?.page}
+            totalPages={pagination?.totalPages}
+            onPageChange={setCurrentPage}
+          />
         </div>
       </section>
       <ProductDetailsDialog

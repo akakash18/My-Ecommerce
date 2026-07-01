@@ -67,10 +67,25 @@ const addProduct = async (req, res) => {
 
 const fetchAllProducts = async (req, res) => {
   try {
-    const listOfProducts = await Product.find({});
+    const { page = 1, limit = 10 } = req.query;
+    const currentPage = Math.max(Number(page) || 1, 1);
+    const pageLimit = Math.max(Number(limit) || 10, 1);
+    const skip = (currentPage - 1) * pageLimit;
+    const totalProducts = await Product.countDocuments({});
+    const listOfProducts = await Product.find({})
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(pageLimit);
+
     res.status(200).json({
       success: true,
       data: listOfProducts,
+      pagination: {
+        page: currentPage,
+        limit: pageLimit,
+        totalProducts,
+        totalPages: Math.ceil(totalProducts / pageLimit) || 1,
+      },
     });
   } catch (e) {
     console.log(e);

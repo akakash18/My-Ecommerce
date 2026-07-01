@@ -11,13 +11,15 @@ import {
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import PaginationControls from "@/components/common/pagination";
 
 function SearchProducts() {
   const [keyword, setKeyword] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
   const [openDetailsDialog, setOpenDetailsDialog] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const dispatch = useDispatch();
-  const { searchResults } = useSelector((state) => state.shopSearch);
+  const { searchResults, pagination } = useSelector((state) => state.shopSearch);
   const { productDetails } = useSelector((state) => state.shopProducts);
 
   const { isAuthenticated, user } = useSelector((state) => state.auth);
@@ -25,17 +27,34 @@ function SearchProducts() {
 
   const { cartItems } = useSelector((state) => state.shopCart);
   const { toast } = useToast();
+
   useEffect(() => {
     if (keyword && keyword.trim() !== "" && keyword.trim().length > 3) {
-      setTimeout(() => {
-        setSearchParams(new URLSearchParams(`?keyword=${keyword}`));
-        dispatch(getSearchResults(keyword));
+      const timer = setTimeout(() => {
+        setSearchParams(
+          new URLSearchParams(`?keyword=${keyword}&page=${currentPage}`)
+        );
+        dispatch(
+          getSearchResults({
+            keyword,
+            page: currentPage,
+            limit: 12,
+          })
+        );
       }, 1000);
+
+      return () => clearTimeout(timer);
     } else {
+      setCurrentPage(1);
       setSearchParams(new URLSearchParams(`?keyword=${keyword}`));
       dispatch(resetSearchResults());
     }
-  }, [keyword]);
+  }, [dispatch, keyword, currentPage, setSearchParams]);
+
+  function handleKeywordChange(event) {
+    setCurrentPage(1);
+    setKeyword(event.target.value);
+  }
 
   function handleAddtoCart(getCurrentProductId, getTotalStock) {
     if (!isAuthenticated) {
@@ -97,7 +116,7 @@ function SearchProducts() {
           <Input
             value={keyword}
             name="keyword"
-            onChange={(event) => setKeyword(event.target.value)}
+            onChange={handleKeywordChange}
             className="py-6"
             placeholder="Search Products..."
           />
@@ -115,6 +134,11 @@ function SearchProducts() {
           />
         ))}
       </div>
+      <PaginationControls
+        page={pagination?.page}
+        totalPages={pagination?.totalPages}
+        onPageChange={setCurrentPage}
+      />
       <ProductDetailsDialog
         open={openDetailsDialog}
         setOpen={setOpenDetailsDialog}

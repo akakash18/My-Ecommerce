@@ -2,7 +2,16 @@ const Product = require("../../models/Product");
 
 const getFilteredProducts = async (req, res) => {
   try {
-    const { category = [], brand = [], sortBy = "price-lowtohigh" } = req.query;
+    const {
+      category = [],
+      brand = [],
+      sortBy = "price-lowtohigh",
+      page = 1,
+      limit = 12,
+    } = req.query;
+    const currentPage = Math.max(Number(page) || 1, 1);
+    const pageLimit = Math.max(Number(limit) || 12, 1);
+    const skip = (currentPage - 1) * pageLimit;
 
     let filters = {};
 
@@ -40,14 +49,24 @@ const getFilteredProducts = async (req, res) => {
         break;
     }
 
-    const products = await Product.find(filters).sort(sort);
+    const totalProducts = await Product.countDocuments(filters);
+    const products = await Product.find(filters)
+      .sort(sort)
+      .skip(skip)
+      .limit(pageLimit);
 
     res.status(200).json({
       success: true,
       data: products,
+      pagination: {
+        page: currentPage,
+        limit: pageLimit,
+        totalProducts,
+        totalPages: Math.ceil(totalProducts / pageLimit) || 1,
+      },
     });
   } catch (e) {
-    console.log(error);
+    console.log(e);
     res.status(500).json({
       success: false,
       message: "Some error occured",
@@ -71,7 +90,7 @@ const getProductDetails = async (req, res) => {
       data: product,
     });
   } catch (e) {
-    console.log(error);
+    console.log(e);
     res.status(500).json({
       success: false,
       message: "Some error occured",

@@ -18,6 +18,7 @@ import {
 } from "@/store/admin/products-slice";
 import { Fragment, useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import PaginationControls from "@/components/common/pagination";
 
 const initialFormData = {
   image: null,
@@ -39,8 +40,11 @@ function AdminProducts() {
   const [uploadedImageUrl, setUploadedImageUrl] = useState("");
   const [imageLoadingState, setImageLoadingState] = useState(false);
   const [currentEditedId, setCurrentEditedId] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
 
-  const { productList } = useSelector((state) => state.adminProducts);
+  const { productList, pagination } = useSelector(
+    (state) => state.adminProducts
+  );
   const dispatch = useDispatch();
   const { toast } = useToast();
 
@@ -57,7 +61,7 @@ function AdminProducts() {
           console.log(data, "edit");
 
           if (data?.payload?.success) {
-            dispatch(fetchAllProducts());
+            dispatch(fetchAllProducts({ page: currentPage, limit: 10 }));
             setFormData(initialFormData);
             setOpenCreateProductsDialog(false);
             setCurrentEditedId(null);
@@ -70,7 +74,7 @@ function AdminProducts() {
           })
         ).then((data) => {
           if (data?.payload?.success) {
-            dispatch(fetchAllProducts());
+            dispatch(fetchAllProducts({ page: currentPage, limit: 10 }));
             setOpenCreateProductsDialog(false);
             setImageFile(null);
             setFormData(initialFormData);
@@ -84,7 +88,7 @@ function AdminProducts() {
   function handleDelete(getCurrentProductId) {
     dispatch(deleteProduct(getCurrentProductId)).then((data) => {
       if (data?.payload?.success) {
-        dispatch(fetchAllProducts());
+        dispatch(fetchAllProducts({ page: currentPage, limit: 10 }));
       }
     });
   }
@@ -97,8 +101,8 @@ function AdminProducts() {
   }
 
   useEffect(() => {
-    dispatch(fetchAllProducts());
-  }, [dispatch]);
+    dispatch(fetchAllProducts({ page: currentPage, limit: 10 }));
+  }, [dispatch, currentPage]);
 
   console.log(formData, "productList");
 
@@ -122,6 +126,11 @@ function AdminProducts() {
             ))
           : null}
       </div>
+      <PaginationControls
+        page={pagination?.page}
+        totalPages={pagination?.totalPages}
+        onPageChange={setCurrentPage}
+      />
       <Sheet
         open={openCreateProductsDialog}
         onOpenChange={() => {
